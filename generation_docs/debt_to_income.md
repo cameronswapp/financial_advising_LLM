@@ -1,0 +1,5 @@
+# Debt to Income Advice
+
+It is not necessarily a bad thing if a client has debt. I am more interested in how their debt relates to their income. If their debt is less than one-third of their annual salary, they probably don't need to change how they are paying that debt off, though I'm open to discussing plans to pay down debt if the client is interested. If their debt is more than one-third of their annual salary, it's time to make a plan for how they should work on paying down that debt.
+
+My recommendation is generally to pay down the highest-interest debts first, such as credit card debt. Once that is taken care of, they can shift to the lower-interest debts that they may have, such as student loans. If their debt is much less than one-third of their annual income and they have a large purchase they would like to make, such as a new home or car or boat, we can discuss their options for financing that larger purchase. I never recommend taking on new debt for vacations or smaller personal purchases such as new televisions or computers.

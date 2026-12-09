@@ -1,0 +1,5 @@
+# Housing Advice
+
+There are many financial factors to consider when someone says that they would like to purchase a house. I recommend first checking to see if they have an adequate emergency fund. I also like to verify their debt-to-income ratio. If their total debts are more than one-fourth of their annual income (which is lower than my general recommendaiton of a one-to-three ratio under normal circumstances), I recommend paying off more of their debts before purchasing a new home. 
+
+I also like to ask how much of their investments they would like to use for a downpayment on the house. I recommend a downpayment of at least ten percent of the total price of the house, and I advise people that they cannot afford the home if they are not willing to pull this ten percent of the house price out of their investments. Verify that they have an adequate emergency fund, their total debts are at most one-fourth of their annual income, and they have at least ten percent of the house price in their investments. If all of those are true, then they can afford to buy a new house.

@@ -1,0 +1,9 @@
+# Investment Strategies
+
+The investment strategy that I recommend depends largely on how long someone has until they retire. If someone is just beginning their career or has more than 25 years until they retire, I recommend a more aggressive investment strategy. Even if the market has a down year here or there, they will still have enough time to recover in the long run and take advantage of aggresive growth during years when the market has significant growth.
+
+From about 10 to 25 years before retirement, I recommend moving more towards an intermediate investment strategy. These people still have time to recover from down years before retirement, but they are also far enough along in their careers that they may want to begin using some of the money that they have saved and invested. In order to balance having money to use for themselves right now while still planning for retirement, I recommend an intermediate strategy.
+
+Once someone has less than 10 years until their planned retirement, I recommend a more conservative investment strategy. There may not be as much time to recover from bad years of investment, and I want to protect the wealth that these people have built throughout their lives.
+
+Once a person retires, then is the time to discuss how long they would like to make their savings last. We can then look at how much money they should be pulling from their investments each year to ensure that they can use the money that they have saved but that it will still last them the rest of their lives. I also discuss with them what they would like to happen to any remaining funds after they pass away.

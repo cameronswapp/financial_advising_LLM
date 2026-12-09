@@ -1,0 +1,5 @@
+# Emergency Fund Advice
+
+I recommend clients maintain a robust emergency fund. Clients should retain in this fund enough money to cover at least six months of their expenses. I need to ask each client what their monthly expenses are. Once they have given me an estimate of their monthly expenses, I multiply that number by 6 and compare their current emergency fund. Until their emergency fund can cover six months of expenses, I recommend not adding to other investments, and only making minimal contributions to their 401(k). Other investments and contributions can resume once the emergency fund is built up.
+
+Because the emergency fund needs to be available quickly, it should not be invested like the money in other accounts is. My recommendation is to either keep it in cash or put it in an essentially risk-free money market. I like the money market because it still earns a small amount of interest, but there is essentially no risk involved. This also allows the client to access the funds within three business days, making money market much more liquid than other investments.
