@@ -32,6 +32,7 @@ dependencies = [
     "transformers>=4,<5",
     "unsloth>=2025.11.1",
     "zenml[server]>=0.97.0",
+    "langchain-google-genai>=4.6.0",
 ]
 
 [dependency-groups]

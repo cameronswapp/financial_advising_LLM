@@ -2,3 +2,5 @@
 .env.*
 !.env.example
 **/.DS_Store
+.generation_docs_knowledge_graph.json
+.generation_docs_knowledge_graph.sha256
