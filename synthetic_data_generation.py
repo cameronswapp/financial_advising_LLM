@@ -110,7 +110,7 @@ query_distribution = [
 ]
 
 # Generate one batch per run and append it, up to 1,000 total examples.
-total_examples = 1000
+total_examples = 500
 batch_size = 20
 output_path = project_dir / "synthetic_dataset.csv"
 
