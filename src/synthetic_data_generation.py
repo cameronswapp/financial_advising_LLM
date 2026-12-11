@@ -25,7 +25,7 @@ generator_llm = LangchainLLMWrapper(llm)
 embeddings = GoogleGenerativeAIEmbeddings(model="gemini-embedding-001")
 generator_embeddings = LangchainEmbeddingsWrapper(embeddings)
 
-project_dir = Path(__file__).resolve().parent
+project_dir = Path(__file__).resolve().parent.parent
 docs_dir = project_dir / "generation_docs"
 doc_paths = sorted(docs_dir.glob("*.md"))
 
