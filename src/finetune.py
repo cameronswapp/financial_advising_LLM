@@ -27,7 +27,7 @@ REMOTE_DATASET_PATH = "/root/synthetic_dataset.csv"
 
 MODEL_NAME = "unsloth/Qwen3-4B-Instruct-2507"
 TRAIN_EXAMPLES = 400
-NUM_TRAIN_EPOCHS = 4
+NUM_TRAIN_EPOCHS = 3
 MAX_SEQ_LENGTH = 2048
 
 PER_DEVICE_BATCH_SIZE = 2
@@ -47,7 +47,8 @@ SYSTEM_PROMPT = """You are a financial-advising assistant. Answer using the supp
 Do not invent client-specific facts. If the context says No Records Found,
 explain that no matching client record was found and ask for information that
 would help answer the question. Distinguish general guidance from facts about
-a client."""
+a client. Respond only in English. Do not emit tool calls, tool-call markers,
+or other control tokens; answer in plain text."""
 
 app = modal.App("financial-advising-lora-finetune")
 
@@ -131,6 +132,55 @@ def _read_and_format_rows() -> tuple[list[str], list[dict[str, str]]]:
     return [json.dumps(_messages_for_row(row), ensure_ascii=False) for row in train_rows], validation_rows
 
 
+def _inspect_response_mask(trainer, tokenizer, train_conversations_json) -> None:
+    """Print a few examples' masked prompt and supervised answer token spans."""
+    sample_indices = [0, 3]
+    profile_index = next(
+        (
+            index
+            for index, conversation_json in enumerate(train_conversations_json)
+            if "Client Profile"
+            in json.loads(conversation_json)[1]["content"]
+        ),
+        None,
+    )
+    if profile_index is not None:
+        sample_indices.append(profile_index)
+
+    for index in dict.fromkeys(sample_indices):
+        sample = trainer.train_dataset[index]
+        input_ids = sample["input_ids"]
+        labels = sample["labels"]
+        supervised_positions = [
+            position
+            for position, label in enumerate(labels)
+            if int(label) != -100
+        ]
+        print(f"\n--- Response mask sample {index + 1} ---")
+        print(f"Trainable tokens: {len(supervised_positions)} / {len(input_ids)}")
+        if not supervised_positions:
+            print("ERROR: no answer tokens are included in the loss.")
+            continue
+
+        first_supervised = supervised_positions[0]
+        print(f"First trainable token position: {first_supervised}")
+        print(
+            "Masked prompt prefix:\n"
+            + tokenizer.decode(input_ids[:first_supervised], skip_special_tokens=False)
+        )
+        supervised_ids = [
+            token_id
+            for token_id, label in zip(input_ids, labels)
+            if int(label) != -100
+        ]
+        print(
+            "Text included in loss:\n"
+            + tokenizer.decode(supervised_ids, skip_special_tokens=False)
+        )
+        expected_answer = json.loads(train_conversations_json[index])[-1]["content"]
+        print(f"Expected reference answer:\n{expected_answer}")
+
+
 @app.function(
     image=train_image,
     gpu="T4",
@@ -140,7 +190,7 @@ def _read_and_format_rows() -> tuple[list[str], list[dict[str, str]]]:
         "/artifacts": artifacts_volume,
     },
 )
-def finetune() -> str:
+def finetune(check_mask_only: bool = False) -> str:
     # Import Unsloth first so its patches are applied before Transformers/TRL.
     import unsloth  # noqa: F401
 
@@ -169,13 +219,19 @@ def finetune() -> str:
     # helper below masks the system and user prompt tokens from the loss.
     train_texts = [
         tokenizer.apply_chat_template(
-            json.loads(conversation), tokenize=False, add_generation_prompt=False
+            json.loads(conversation),
+            tokenize=False,
+            add_generation_prompt=False,
+            enable_thinking=False,
         )
         for conversation in train_conversations_json
     ]
     validation_texts = [
         tokenizer.apply_chat_template(
-            _messages_for_row(row), tokenize=False, add_generation_prompt=False
+            _messages_for_row(row),
+            tokenize=False,
+            add_generation_prompt=False,
+            enable_thinking=False,
         )
         for row in validation_rows
     ]
@@ -260,6 +316,19 @@ def finetune() -> str:
         response_part="<|im_start|>assistant\n",
     )
 
+    if check_mask_only:
+        _inspect_response_mask(trainer, tokenizer, train_conversations_json)
+        probe_prompt = tokenizer.apply_chat_template(
+            _messages_for_row(validation_rows[0])[:2],
+            tokenize=False,
+            add_generation_prompt=True,
+            enable_thinking=False,
+        )
+        print("\nGeneration prompt ending:", repr(probe_prompt[-160:]))
+        model_cache_volume.commit()
+        print("Mask inspection complete; training skipped.")
+        return "MASK_CHECK_ONLY"
+
     def calculate_rouge(current_model) -> dict[str, float]:
         scorer = rouge_scorer.RougeScorer(
             ["rouge1", "rouge2", "rougeL"], use_stemmer=True
@@ -281,6 +350,7 @@ def finetune() -> str:
                         _messages_for_row(row)[:2],
                         tokenize=False,
                         add_generation_prompt=True,
+                        enable_thinking=False,
                     )
                     for row in batch_rows
                 ]
@@ -355,6 +425,11 @@ def finetune() -> str:
 
 
 @app.local_entrypoint()
-def main() -> None:
-    adapter_path = finetune.remote()
-    print(f"Training finished. Adapter saved in Modal Volume at {adapter_path}")
+def main(check_mask_only: bool = False) -> None:
+    function_call = finetune.spawn(check_mask_only=check_mask_only)
+    print(f"Started Modal training call: {function_call.object_id}")
+    result = function_call.get()
+    if check_mask_only:
+        print("Response-mask inspection finished; no training was run.")
+    else:
+        print(f"Training finished. Adapter saved in Modal Volume at {result}")
