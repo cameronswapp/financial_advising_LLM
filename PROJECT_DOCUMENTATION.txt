@@ -1,0 +1,305 @@
+FINANCIAL ADVISING LORA PROJECT
+================================
+
+PROJECT OVERVIEW
+----------------
+This project is a synthetic-data financial-advising chat application. It
+combines a Qwen instruction model, a LoRA adapter trained with Unsloth, vLLM
+inference, a SQLite client-profile database, a Gradio chat interface, and
+Modal GPU deployment.
+
+All client records and financial information in this project are fictional.
+The application is a class-project, not a source of professional
+financial advice. Entering a name only selects a matching fictional database
+record; it is not authentication.
+
+
+LIVE APPLICATION AND API
+------------------------
+Deployed application URL is available upon request.
+The URL is a public HTTPS address for the Modal-hosted Gradio app. The
+root page serves the interactive chat interface.
+
+
+MODEL AND ADAPTER
+-----------------
+Base model: unsloth/Qwen3-4B-Instruct-2507
+Adapter type: parameter-efficient LoRA fine-tuning
+Training framework: Unsloth with Hugging Face Transformers/TRL
+Inference engine: vLLM AsyncLLM
+
+Adapter used by the current evaluator and chat application:
+/artifacts/qwen3-4b-instruct-2507-20261213-043844/adapter
+
+The adapter is stored in the Modal Volume named
+financial-advising-lora-artifacts. The model cache is stored separately in the
+financial-advising-lora-model-cache volume.
+
+The system instruction tells the model to use supplied context, avoid
+inventing client-specific facts, distinguish general advice from profile
+facts, answer in English, and avoid tool-call markers or other control tokens.
+
+
+TRAINING DATA AND PROCESS
+------------------------
+Training source: synthetic_dataset.csv
+Held-out validation data: rows after the first 400 rows in that CSV. The
+training logs for the latest run reported 400 training rows and 101 validation
+rows.
+Separate test source: synthetic_test_data.csv
+
+The training script formats each row as a system/user/assistant chat
+conversation. The loss is masked to train on the assistant response rather
+than the system and user prompt. An empty <think>...</think> block inserted by
+the tokenizer's completed-message template is removed from rendered training
+and validation transcripts so the supervised answer starts directly after the
+assistant header.
+
+The saved adapter is selected by the lowest validation loss. ROUGE metrics
+are calculated at epoch end as additional evaluation metrics; ROUGE does not
+select the checkpoint.
+
+
+TRAINING CONFIGURATION
+----------------------
+GPU: Modal NVIDIA T4
+Maximum training function duration: 6 hours
+Base model sequence length: 2,048 tokens
+Training examples: first 400 rows
+Validation examples: all remaining rows (101 in the latest logged run)
+Epochs: 3
+Per-device train batch size: 2
+Per-device evaluation batch size: 2
+Gradient accumulation steps: 8
+Effective batch size: 16 examples per optimizer update on one GPU
+Learning rate: 1e-4
+Learning-rate scheduler: cosine
+Warmup: 0.05 configured as warmup_steps; with the installed Transformers
+version, values below 1 are interpreted as a fraction of total optimizer steps
+Optimizer: AdamW 8-bit
+Weight decay: 0.01
+Maximum gradient norm: 1.0
+Precision: FP16; BF16 disabled
+LoRA rank (r): 16
+LoRA alpha: 16
+LoRA dropout: 0.0
+LoRA target modules: all linear layers
+LoRA bias: none
+Rank-stabilized LoRA: disabled
+Random seed and data seed: 42
+Checkpoint/evaluation cadence: approximately every tenth of an epoch
+Checkpoint retention: up to 2 intermediate checkpoints
+Best-checkpoint criterion: lowest eval_loss
+
+The training script also computes validation ROUGE-1, ROUGE-2, and ROUGE-L
+F1 after each completed epoch, using greedy decoding and up to 192 generated
+tokens. Training is performed on Modal; unit tests do not launch training.
+
+
+TESTING AND REPORTED EVALUATION
+-------------------------------
+The evaluator compares the base model and the adapter on the same
+synthetic_test_data.csv rows. It reports the mean ROUGE-1, ROUGE-2, and ROUGE-L
+F1 scores, then writes the first ten side-by-side generations to
+test_model_comparison_first10.csv.
+
+Most recently reported test-set scores:
+
+Metric       Base       LoRA       Difference (LoRA - Base)
+ROUGE-1      0.5332     0.6093     +0.0762
+ROUGE-2      0.3248     0.4346     +0.1097
+ROUGE-L      0.4310     0.5250     +0.0940
+
+These numbers are from the synthetic held-out test set and measure text
+overlap with reference answers. They are useful for comparing these two runs,
+but do not establish real-world financial accuracy. The first-ten comparison
+CSV is also inspected qualitatively for correctness, unsupported claims,
+plain-English output, and formatting artifacts.
+
+The repository's pytest suite covers the files in src/ and mocks external
+services, GPU/model loading, and cloud operations. The latest recorded run had
+62 passing tests and 82.69% aggregate statement coverage. Run the suite with:
+
+    uv run pytest -q
+
+Coverage is an aggregate project threshold (80%); individual files can have
+lower coverage than the aggregate.
+
+
+INFERENCE PIPELINE
+------------------
+1. The app loads the base Qwen model and attaches the configured LoRA adapter
+   through vLLM's LoRA request mechanism.
+2. A user enters a full name and confirms it with "Load profile / Restart chat".
+3. The app queries SQLite using an exact, case-insensitive name match and a
+   parameterized SQL value:
+
+       SELECT * FROM client_profiles WHERE name = ? COLLATE NOCASE LIMIT 2
+
+4. A single matching row is serialized as JSON and kept as the conversation's
+   profile context. If there is no match, the context is "No Records Found"
+   and a red warning appears below the name field. A duplicate match is
+   reported instead of choosing a record arbitrarily.
+5. The profile context and current question are supplied to the model on every
+   turn. Recent conversation turns are included while they fit within the
+   prompt budget. The prompt budget is 1,792 tokens (2,048 maximum model length
+   minus the 256-token generation allowance); oldest complete exchanges are
+   removed first when needed.
+6. vLLM streams generated token deltas to the Gradio chat. Starting a new
+   profile clears the conversation.
+
+Sampling and generation settings in src/chat_app.py:
+Temperature: 0.1
+Top-p: 0.9
+Maximum generated tokens: 256
+Sampling: stochastic sampling is enabled by using temperature/top-p; vLLM
+uses the configured nucleus probability cutoff together with temperature
+Streaming: enabled via vLLM delta output and a Gradio generator callback
+
+The separate evaluator uses deterministic greedy decoding (do_sample=False),
+up to 192 new tokens, and batches of 2. This provides repeatable model
+comparisons and is distinct from the chat application's sampling settings.
+
+
+DATABASE
+--------
+SQLite database file: client_profiles.db
+Table: client_profiles
+
+Columns:
+client_id                 INTEGER PRIMARY KEY
+name                      TEXT NOT NULL
+age                       INTEGER, constrained to 20 through 85
+job                       TEXT NOT NULL
+salary                    INTEGER, nonnegative
+emergency_fund            INTEGER, nonnegative
+retirement_401k           INTEGER, nonnegative
+investment                INTEGER, nonnegative
+total_debt                INTEGER, nonnegative
+years_until_retirement    INTEGER, nonnegative
+
+The seed script contains 30 fictional profiles. Client IDs 1-20 are used as
+training-profile examples and IDs 21-30 are reserved for the test-profile
+records. The chat app's local SQLite file is copied into its Modal image at
+build time; rebuild/redeploy after changing that local database.
+
+QUERYABLE CLIENT NAMES
+----------------------
+The following fictional full names currently have records in client_profiles.db.
+Enter a name and select "Load profile / Restart chat" to query the matching
+profile. Matching is case-insensitive and uses the full name.
+
+Training profiles (IDs 1-20):
+Michael Scott, Bob Vance, Jim Halpert, Pam Beesly, Dwight Schrute,
+Angela Martin, Stanley Hudson, Phyllis Vance, Kevin Malone, Oscar Martinez,
+Kelly Kapoor, Ryan Howard, Toby Flenderson, Meredith Palmer, Jo Bennett,
+Erin Hannon, Darryl Philbin, David Wallace, Holly Flax, Creed Bratton
+
+Test profiles (IDs 21-30):
+George Washington, John Adams, Thomas Jefferson, James Madison, James Monroe,
+James Polk, Andrew Jackson, Zachary Taylor, Millard Fillmore, John Tyler
+
+
+SYNTHETIC DATA GENERATION
+-------------------------
+Ragas creates synthetic question/answer/context examples using Markdown files
+in generation_docs/. The generator uses Gemini 3.5 Flash Lite for generation
+and Gemini Embedding 001 for embeddings. It builds a knowledge graph and
+extracts headlines and keyphrases, then creates batches of 20 and appends them
+to synthetic_dataset.csv up to the configured target of 500 examples.
+
+The separate test-set generator draws on fictional client records with IDs
+21-30 plus general financial-advice documents, and appends batches of 20 up to
+100 examples in synthetic_test_data.csv. personalize_advice_rows.py can create
+personalized copies of both datasets while retaining the originals. The
+project's training/evaluation CSV filenames may be replaced with those copies
+when deliberately choosing to train/evaluate on the personalized data, and this was done here.
+
+Dataset generation needs a Google AI API key available to LangChain through
+the local environment/.env file. Keep secrets out of source control; .env is
+ignored by Git.
+
+
+DEPLOYMENT AND OPERATIONS
+------------------------
+Platform: Modal
+Chat container GPU: NVIDIA T4
+Maximum chat containers: 1
+Modal function input concurrency: up to 100 inputs per container
+Gradio queue concurrency: 1 generation at a time
+Idle scale-down window: 5 minutes
+Chat function timeout: 1 hour
+vLLM eager mode: enabled to avoid CUDA graph capture overhead on startup
+Hugging Face Modal secret: huggingface
+
+The public endpoint above is the deployed app URL. To create/update a
+persistent Modal deployment from the project root:
+
+    uv run modal deploy src/chat_app.py
+
+For a temporary development session that runs only while the local command is
+active:
+
+    uv run modal serve src/chat_app.py
+
+Modal prints the temporary URL for a serve session. Stop it with Ctrl-C.
+The permanent deployment can scale down while idle and incur GPU usage when a
+container is running; consult the Modal dashboard for current deployment and
+usage status.
+
+
+PROJECT COMMANDS
+----------------
+Create or seed the local database:
+
+    uv run python src/create_client_database.py
+
+Print database rows:
+
+    uv run python src/view_client_database.py
+
+Generate a synthetic training-data batch:
+
+    uv run python src/synthetic_data_generation.py
+
+Generate/append to the synthetic test set:
+
+    uv run python src/generate_test_set.py
+
+Create personalized dataset copies:
+
+    uv run python src/personalize_advice_rows.py
+
+Inspect response masking without training:
+
+    uv run modal run src/finetune.py --check-mask-only
+
+Train a new LoRA adapter:
+
+    uv run modal run src/finetune.py
+
+Evaluate the base model and configured LoRA:
+
+    uv run modal run src/evaluate_lora.py
+
+Deploy the chat application:
+
+    uv run modal deploy src/chat_app.py
+
+
+REPOSITORY MAP
+--------------
+src/create_client_database.py       Creates/seeds client_profiles.db
+src/view_client_database.py         Prints the database table
+src/synthetic_data_generation.py    Creates batched Ragas training examples
+src/generate_test_set.py            Creates a held-out synthetic test set
+src/personalize_advice_rows.py      Creates personalized dataset copies
+src/finetune.py                     Trains and saves the LoRA adapter
+src/evaluate_lora.py                Evaluates base vs LoRA and saves examples
+src/chat_app.py                     Gradio/vLLM/SQLite deployed chat app
+tests/                              Local unit tests with mocked integrations
+generation_docs/                    Advice and profile source documents for Ragas
+synthetic_dataset.csv               Training and validation source data
+synthetic_test_data.csv             Held-out evaluation data
+client_profiles.db                  Fictional client database
+
