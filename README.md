@@ -6,8 +6,8 @@ with Unsloth on Modal.
 
 ## Live model
 
-The deployed chat application is available at
-[cameronswapp--financial-advising-chat-financialadvisingchat-web.us-east.modal.run](https://cameronswapp--financial-advising-chat-financialadvisingchat-web.us-east.modal.run).
+The deployed chat application is available on Modal. Reach out for the
+link to the application.
 
 ## Start the chat demo
 
