@@ -32,7 +32,7 @@ MAX_SEQ_LENGTH = 2048
 
 PER_DEVICE_BATCH_SIZE = 2
 GRADIENT_ACCUMULATION_STEPS = 8
-LEARNING_RATE = 2e-4
+LEARNING_RATE = 1e-4
 LORA_RANK = 16
 LORA_ALPHA = 16
 LORA_DROPOUT = 0.0
@@ -43,12 +43,36 @@ SEED = 42
 ROUGE_GENERATION_BATCH_SIZE = 2
 ROUGE_MAX_NEW_TOKENS = 192
 
+# The loaded tokenizer template inserts this empty block before completed
+# assistant messages. Instruct-2507 inference prompts end at the assistant
+# header, so remove the block from supervised transcripts to make the
+# assistant target start with the answer itself.
+EMPTY_THINK_BLOCK = "<|im_start|>assistant\n<think>\n\n</think>\n\n"
+ASSISTANT_HEADER = "<|im_start|>assistant\n"
+
 SYSTEM_PROMPT = """You are a financial-advising assistant. Answer using the supplied context.
 Do not invent client-specific facts. If the context says No Records Found,
 explain that no matching client record was found and ask for information that
 would help answer the question. Distinguish general guidance from facts about
 a client. Respond only in English. Do not emit tool calls, tool-call markers,
 or other control tokens; answer in plain text."""
+
+
+def _render_training_conversation(tokenizer, messages: list[dict[str, str]]) -> str:
+    """Render a transcript and omit the template's empty thinking prefill."""
+    rendered = tokenizer.apply_chat_template(
+        messages,
+        tokenize=False,
+        add_generation_prompt=False,
+        enable_thinking=False,
+    )
+    count = rendered.count(EMPTY_THINK_BLOCK)
+    if count != 1:
+        raise ValueError(
+            "Expected exactly one empty Qwen think block in a completed "
+            f"assistant transcript, found {count}. Inspect tokenizer.chat_template."
+        )
+    return rendered.replace(EMPTY_THINK_BLOCK, ASSISTANT_HEADER, 1)
 
 app = modal.App("financial-advising-lora-finetune")
 
@@ -218,21 +242,11 @@ def finetune(check_mask_only: bool = False) -> str:
     # Retain one chat-formatted text field for SFTTrainer. The response-only
     # helper below masks the system and user prompt tokens from the loss.
     train_texts = [
-        tokenizer.apply_chat_template(
-            json.loads(conversation),
-            tokenize=False,
-            add_generation_prompt=False,
-            enable_thinking=False,
-        )
+        _render_training_conversation(tokenizer, json.loads(conversation))
         for conversation in train_conversations_json
     ]
     validation_texts = [
-        tokenizer.apply_chat_template(
-            _messages_for_row(row),
-            tokenize=False,
-            add_generation_prompt=False,
-            enable_thinking=False,
-        )
+        _render_training_conversation(tokenizer, _messages_for_row(row))
         for row in validation_rows
     ]
     train_dataset = Dataset.from_dict({"text": train_texts})

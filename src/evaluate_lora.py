@@ -30,7 +30,7 @@ MODEL_NAME = "unsloth/Qwen3-4B-Instruct-2507"
 MAX_SEQ_LENGTH = 2048
 GENERATION_BATCH_SIZE = 2
 MAX_NEW_TOKENS = 192
-DEFAULT_ADAPTER_PATH = "/artifacts/qwen3-4b-instruct-2507-20261212-204332/adapter"
+DEFAULT_ADAPTER_PATH = "/artifacts/qwen3-4b-instruct-2507-20261213-043844/adapter"
 
 SYSTEM_PROMPT = """You are a financial-advising assistant. Answer using the supplied context.
 Do not invent client-specific facts. If the context says No Records Found,

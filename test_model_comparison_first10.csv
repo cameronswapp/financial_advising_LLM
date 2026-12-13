@@ -9,11 +9,9 @@ Your profile shows an annual salary of $92,000, an emergency fund of $18,000, an
 
 3. **Emergency Fund Review**: George has an emergency fund of $18,000, which is a good start. This should cover 3–6 months of essential expenses. Given his income, this is sufficient and should be maintained.
 
-4","<tool_call>
+4","Budgeting and Cash Flow Advice begins by reviewing the client's income and expenses to determine if they have enough money left over after paying their bills to save for retirement, build an emergency fund, or pay down debt. If the client has extra money, the advisor will ask about their goals and time horizon to decide how to allocate it. If the client is behind on their goals, the advisor will work with them to prioritize which goal to work on first and what realistic changes they can make to their spending or income.
 
-<tool_call>
-
-预算和现金流建议通过询问客户的月收入和每月支出来确定其储蓄和应急资金，如果收入不稳定，建议保留至少六个月的费用作为应急储备。此外，如果债务较高，可以讨论是否需要改变支付计划或通过额外收入来分担债务。对于有长期目标的客户，建议将资金分配到不同的投资组合中，以确保他们有足够资金来支付日常开销。"
+Your profile shows annual salary of $92,000, an emergency fund of $18,000, and total debt of $24,000. To build a realistic monthly budget, what is your take-home pay, what are your monthly expenses, and do you have other income sources? Which goal would you like to work on first: paying down debt, building savings, or contributing to retirement?"
 2,can u give me some Debt to Income Advice on how much debt compared to my salary means I need to make a plan to pay it down?,"If your debt is more than one-third of your annual salary, it is time to make a plan for how you should work on paying down that debt. Conversely, if your debt is less than one-third of your annual salary, you probably do not need to change how you are paying it off, though discussions about paying down debt are open if you are interested.
 
 Your profile shows annual salary of $145,000 and total debt of $42,000 (29.0% of salary), below the one-third guideline of about $48,333. To decide which balances to prioritize, what are the interest rates and minimum payments for each debt?","Based on the information provided, John Adams has a salary of $145,000 and total debt of $42,000. 
@@ -26,24 +24,10 @@ A DTI ratio of 29% is generally considered healthy and within the recommended ra
 Since John's DTI is well below the 30% threshold, he is in a strong financial position regarding debt-to-income. However, if he wants to further strengthen his financial health, he might consider:
 
 - Paying down high-interest debt to reduce interest costs.
-- Building an emergency fund (he currently has","</tool_call>
-
-</tool_call>
-
-<tool_call>
-
-If your debt is more than one-third of your annual salary, it is time to make a plan to pay down that debt. Your profile shows annual salary of $145,000 and total debt of $42,000 (29% of salary), below the one-third guideline of about $48,333. To decide which balances to prioritize, what are the interest rates and minimum payments for each debt?"
+- Building an emergency fund (he currently has","If your debt is more than one-third of your annual salary, it is time to make a plan to pay it down. Your profile shows annual salary of $145,000 and total debt of $42,000 (29% of salary), below the one-third guideline of about $48,333. To decide which balances to prioritize, what are the interest rates and minimum payments for each debt?"
 3,Emergency Fund Advice for six months expenses,"Clients should maintain a robust emergency fund with enough money to cover at least six months of their expenses. The advisor determines this by asking for monthly expenses, multiplying that number by 6, and comparing it to the current emergency fund. Until this fund is built up to cover six months of expenses, it is recommended not to add to other investments and to make only minimal contributions to a 401(k). Because the funds need to be available quickly within three business days, the money should be kept in cash or an essentially risk-free money market, which earns a small amount of interest without significant risk and offers high liquidity.
 
-Your profile shows an emergency fund of $48,000. What are your monthly expenses? At that balance, the fund would cover six months if your expenses are at most about $8,000 per month. Once I know your expenses, I can assess whether it meets the six-month goal.","Thomas Jefferson has an emergency fund of $48,000, which is sufficient to cover six months of expenses. This is a strong and recommended level for an emergency fund, as it provides financial security in case of unexpected expenses or income disruptions. Since he is retired with no salary, having this fund is especially important. No further action is needed—his emergency fund is well above the recommended minimum.","</tool_call>
-
-</tool_call>
-
-<tool_call>
-
-<tool_call>
-
-According to the database record, Thomas Jefferson has an emergency fund of $48,000. To determine if this covers six months of his expenses, what are his monthly expenses? At that balance, the fund would cover six months if his expenses are at most about $8,000 per month."
+Your profile shows an emergency fund of $48,000. What are your monthly expenses? At that balance, the fund would cover six months if your expenses are at most about $8,000 per month. Once I know your expenses, I can assess whether it meets the six-month goal.","Thomas Jefferson has an emergency fund of $48,000, which is sufficient to cover six months of expenses. This is a strong and recommended level for an emergency fund, as it provides financial security in case of unexpected expenses or income disruptions. Since he is retired with no salary, having this fund is especially important. No further action is needed—his emergency fund is well above the recommended minimum.","Clients should maintain an emergency fund covering at least six months of their expenses. Your profile shows an emergency fund of $48,000. What are your monthly expenses? At that balance, the fund would cover six months if your expenses are at most about $8,000 per year."
 4,Investment Strategies for retirement timeline,"The recommended investment strategy depends largely on how long someone has until they retire. For those with more than 25 years until retirement, a more aggressive investment strategy is recommended to take advantage of long-term growth and recover from down years. For those 10 to 25 years away from retirement, an intermediate investment strategy is recommended to balance having money to use right now while planning for retirement. For those with less than 10 years until retirement, a more conservative investment strategy is advised to protect the wealth they have built since there is less time to recover from bad years.
 
 Your profile shows 26 years until retirement, which falls in the aggressive time-horizon category described above. It also lists a 401(k) balance of $225,000 and other investments of $38,000. To tailor the allocation, what is your comfort with investment risk, and will you need to use any of these funds before retirement?","James Madison is 39 years old with 26 years until retirement. With a salary of $113,000, an emergency fund of $19,000, a retirement 401k balance of $225,000, and $38,000 in investments, he is in a strong position to build wealth for retirement.
@@ -52,15 +36,9 @@ Given his timeline, here are recommended investment strategies:
 
 1. **Diversify Across Asset Classes**: Allocate a core portfolio with a mix of stocks, bonds, and possibly real estate or alternative investments. Since he has 26 years until retirement, a higher allocation to equities (e.g., 70–80%) is appropriate to benefit from long-term growth, with the remainder in bonds (20–30%) for stability.
 
-2. **Maximize 401(k) Contributions**: James should aim to contribute the","</tool_call>
+2. **Maximize 401(k) Contributions**: James should aim to contribute the","For someone with a long investment horizon, such as 26 years until retirement, a more aggressive allocation is recommended to take advantage of long-term growth. The allocation should be adjusted as the timeline shortens, shifting toward more conservative investments as the person nears retirement.
 
-</tool_call>
-
-<tool_call>
-
-<tool_call>
-
-For someone with a long investment horizon, a more aggressive investment strategy is recommended, allowing them to take advantage of market growth over time. For someone with a shorter investment timeline, a more conservative investment strategy is recommended to protect their wealth."
+Your profile shows 26 years until retirement, which falls in the long-horizon category described above. To tailor the allocation, what is your comfort with investment risk, and do you have other goals that would require using some of your 401(k) before retirement?"
 5,What factors are evaluated when providing Retirement Readiness Advice for someone who has already stopped working?,"For someone already retired, assistance includes considering a sustainable withdrawal plan based on their income, savings, expenses, and how long their funds may need to last.
 
 Your profile shows annual salary of $132,000, 11 years until retirement, a 401(k) balance of $510,000, other investments of $81,000, and total debt of $17,000. It does not include expected retirement expenses, pension or Social Security income, healthcare costs, or an employer match. What monthly expenses do you expect in retirement? Do you expect pension or Social Security income, what healthcare costs should we plan for, and does your employer offer a retirement match?","When providing retirement readiness advice for someone who has already stopped working, the following factors are typically evaluated:
@@ -73,21 +51,11 @@ Your profile shows annual salary of $132,000, 11 years until retirement, a 401(k
 
 4. **Living Expenses** – The client’s current monthly expenses are analyzed to project how long their retirement savings will last, especially considering inflation and lifestyle changes.
 
-5. **Health and Healthcare Costs** – Health insurance, medical expenses, and long-term care needs are considered, as healthcare costs often increase significantly","</tool_call>
+5. **Health and Healthcare Costs** – Health insurance, medical expenses, and long-term care needs are considered, as healthcare costs often increase significantly","When someone has already stopped working, the advice focuses on the remaining time until they need to use their money, their current savings, and their expected expenses during retirement.
 
-</tool_call>
-
-When someone has already stopped working, the process involves reviewing their retirement savings and investment allocation, checking for any employer matching retirement plans, and asking about their spending habits and planned expenses to see if they have enough money to cover their needs."
-6,George Washington Surveyor salary and retirement details,"George Washington works as a Surveyor with a salary of 92,000, an emergency fund of 18,000, a 401k balance of 185,000, investments totaling 41,000, and 24,000 in total debt, with 29 years remaining until retirement.","George Washington is a 36-year-old surveyor with a salary of $92,000. He has a retirement 401k balance of $185,000 and an investment portfolio worth $41,000. He also has an emergency fund of $18,000 and a total debt of $24,000. He has 29 years until retirement.","</tool_call>
-
-</tool_call>
-
-George Washington is a 36-year-old surveyor with a salary of $92,000. His financial details include an emergency fund of $18,000, a 401(k) retirement balance of $185,000, investments totaling $41,000, and a total debt of $24,000. He has 29 years until retirement."
-7,How much total debt this client record show for John Adams?,The total debt shown in the client record for John Adams is 42000.,"The client record shows a total debt of $42,000 for John Adams.","</tool_call>
-
-</tool_call>
-
-According to the database record, John Adams has a total debt of $42,000."
+Your profile shows 11 years until retirement, a 401(k) balance of $510,000, and other investments of $81,000. To tailor the recommendation, what are your monthly expenses, do you have other income sources, and are you comfortable with a conservative or aggressive investment strategy?"
+6,George Washington Surveyor salary and retirement details,"George Washington works as a Surveyor with a salary of 92,000, an emergency fund of 18,000, a 401k balance of 185,000, investments totaling 41,000, and 24,000 in total debt, with 29 years remaining until retirement.","George Washington is a 36-year-old surveyor with a salary of $92,000. He has a retirement 401k balance of $185,000 and an investment portfolio worth $41,000. He also has an emergency fund of $18,000 and a total debt of $24,000. He has 29 years until retirement.","George Washington is a 36-year-old surveyor with a salary of $92,000, an emergency fund of $18,000, a 401(k) retirement balance of $185,000, investments totaling $41,000, and a total debt of $24,000. He has 29 years until retirement."
+7,How much total debt this client record show for John Adams?,The total debt shown in the client record for John Adams is 42000.,"The client record shows a total debt of $42,000 for John Adams.","According to the client record, John Adams has a total debt of $42,000."
 8,What information is included in the Synthetic client profile record?,"The Synthetic client profile record includes a client_id of 23, the name Thomas Jefferson, an age of 72, the job listed as Retired, a salary of 0, an emergency_fund of 48000, a retirement_401k of 790000, an investment of 120000, a total_debt of 9000, and 0 years_until_retirement.","The Synthetic client profile record includes the following information:
 
 - Client ID  
@@ -101,18 +69,6 @@ According to the database record, John Adams has a total debt of $42,000."
 - Total debt  
 - Years until retirement  
 
-This profile is a synthesized representation of a client's financial situation, combining key financial metrics to provide a comprehensive overview. In this case, the client, Thomas Jefferson, is retired (age 72), has no active salary, a substantial emergency fund of $48,000, a retirement 401k balance of $790,000, investments of $120,000, and a total debt of $9,000. Since the years until retirement is 0, it indicates the client is already retired.","</tool_call>
-
-</tool_call>
-
-The Synthetic client profile record includes the client_id, name, age, job, salary, emergency_fund, retirement_401k, investment, total_debt, and years_until_retirement."
-9,What is the job of James Madison according to the profile?,James Madison works as a University Professor.,"According to the profile, James Madison's job is University Professor.","<tool_call>
-
-<tool_call>
-
-According to the profile, James Madison works as a University Professor."
-10,how much total debt james monroe got?,James Monroe has a total debt of 17000.,"James Monroe has a total debt of $17,000.","<tool_call>
-
-<tool_call>
-
-James Monroe has a total debt of $17,000."
+This profile is a synthesized representation of a client's financial situation, combining key financial metrics to provide a comprehensive overview. In this case, the client, Thomas Jefferson, is retired (age 72), has no active salary, a substantial emergency fund of $48,000, a retirement 401k balance of $790,000, investments of $120,000, and a total debt of $9,000. Since the years until retirement is 0, it indicates the client is already retired.","The Synthetic client profile record includes the client_id, name, age, job, salary, emergency_fund, retirement_401k, investment, total_debt, and years_until_retirement."
+9,What is the job of James Madison according to the profile?,James Madison works as a University Professor.,"According to the profile, James Madison's job is University Professor.","According to the profile, James Madison works as a University Professor."
+10,how much total debt james monroe got?,James Monroe has a total debt of 17000.,"James Monroe has a total debt of $17,000.","James Monroe has a total debt of $17,000."
