@@ -4,5 +4,9 @@
 **/.DS_Store
 __pycache__/
 *.py[cod]
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
 .generation_docs_knowledge_graph.json
 .generation_docs_knowledge_graph.sha256
