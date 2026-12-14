@@ -16,9 +16,27 @@ record; it is not authentication.
 
 LIVE APPLICATION AND API
 ------------------------
-Deployed application URL is available upon request.
-The URL is a public HTTPS address for the Modal-hosted Gradio app. The
-root page serves the interactive chat interface.
+The deployed application URL is:
+https://cameronswapp--financial-advising-chat-financialadvisingchat-web.us-east.modal.run
+
+The root page serves the interactive Gradio chat interface. The same host
+provides a non-streaming FastAPI endpoint at POST /api/chat. It accepts a JSON
+object with name, message, and optional history fields, and returns answer,
+profile_found, and status fields as JSON. The API is stateless: callers include
+prior user/assistant turns in history on each request. Deploy the current code
+with `uv run modal deploy src/chat_app.py` to publish API route changes.
+
+To use the dashboard, open the root URL, enter one of the listed client names,
+and select "Load profile / Restart chat". For Gradio's generated client examples
+for UI actions, select "Use via API" in the dashboard footer. To call the custom
+FastAPI endpoint from a shell, send a JSON POST request, for example:
+
+    curl -i --max-time 300 \
+      -X POST "https://cameronswapp--financial-advising-chat-financialadvisingchat-web.us-east.modal.run/api/chat" \
+      -H "Content-Type: application/json" \
+      -d '{"name":"Michael Scott","message":"What is my name?","history":[]}'
+
+The response contains the completed answer as JSON; it is not token-streamed.
 
 
 MODEL AND ADAPTER

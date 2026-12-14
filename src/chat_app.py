@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 import modal
+from fastapi import FastAPI, HTTPException, Request
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -222,7 +223,6 @@ class FinancialAdvisingChat:
     @modal.asgi_app()
     def web(self):
         import gradio as gr
-        from fastapi import FastAPI
 
         # Loading a name starts a fresh session and returns the profile as
         # Gradio state, keeping database JSON out of the visible chat.
@@ -332,6 +332,64 @@ class FinancialAdvisingChat:
             )
 
         web_app = FastAPI()
+
+        @web_app.post("/api/chat")
+        async def api_chat(request: Request):
+            """Return one completed answer as JSON for non-Gradio clients."""
+            try:
+                payload = await request.json()
+            except ValueError as error:
+                raise HTTPException(
+                    status_code=400, detail="Request body must be valid JSON."
+                ) from error
+
+            if not isinstance(payload, dict):
+                raise HTTPException(
+                    status_code=400, detail="Request body must be a JSON object."
+                )
+
+            name = payload.get("name")
+            message_text = payload.get("message")
+            history = payload.get("history", [])
+            if not isinstance(name, str) or not name.strip():
+                raise HTTPException(
+                    status_code=422, detail="'name' must be a non-empty string."
+                )
+            if not isinstance(message_text, str) or not message_text.strip():
+                raise HTTPException(
+                    status_code=422, detail="'message' must be a non-empty string."
+                )
+            if not isinstance(history, list) or any(
+                not isinstance(turn, dict)
+                or not isinstance(turn.get("role"), str)
+                or turn["role"] not in {"user", "assistant"}
+                or not isinstance(turn.get("content"), str)
+                for turn in history
+            ):
+                raise HTTPException(
+                    status_code=422,
+                    detail="'history' must be a list of role/content user and assistant messages.",
+                )
+
+            # Resolve the profile on each API request; callers retain their own
+            # conversation state by sending previous turns in the next request.
+            status, context, _ = lookup_client(name)
+            answer_parts = []
+            async for token in self._stream_answer(message_text, history, context):
+                answer_parts.append(token)
+            answer = "".join(answer_parts)
+            answer = TOOL_CALL_MARKERS.sub("", answer).strip()
+            if not answer:
+                answer = (
+                    "I couldn't produce a response. Please try rephrasing your question."
+                )
+
+            return {
+                "answer": answer,
+                "profile_found": context != "No Records Found",
+                "status": status,
+            }
+
         demo.queue(default_concurrency_limit=1)
         return gr.mount_gradio_app(
             web_app,
