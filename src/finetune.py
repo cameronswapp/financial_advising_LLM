@@ -124,6 +124,8 @@ def _parse_contexts(raw_contexts: str) -> list[str]:
 
 
 def _messages_for_row(row: dict[str, str]) -> list[dict[str, str]]:
+    # Keep the prompt format consistent with inference: context and question
+    # are user content, while the reference answer is the assistant target.
     contexts = _parse_contexts(row["reference_contexts"])
     context_text = "\n\n---\n\n".join(contexts) if contexts else "No Records Found"
     user_content = (
@@ -138,6 +140,7 @@ def _messages_for_row(row: dict[str, str]) -> list[dict[str, str]]:
 
 
 def _read_and_format_rows() -> tuple[list[str], list[dict[str, str]]]:
+    # A fixed row split keeps the held-out validation portion out of training.
     with open(REMOTE_DATASET_PATH, newline="", encoding="utf-8-sig") as csv_file:
         rows = list(csv.DictReader(csv_file))
 
@@ -158,6 +161,8 @@ def _read_and_format_rows() -> tuple[list[str], list[dict[str, str]]]:
 
 def _inspect_response_mask(trainer, tokenizer, train_conversations_json) -> None:
     """Print a few examples' masked prompt and supervised answer token spans."""
+    # Include representative generic rows and, when present, a client-profile
+    # row so both prompt types can be checked before a costly training run.
     sample_indices = [0, 3]
     profile_index = next(
         (
@@ -226,9 +231,13 @@ def finetune(check_mask_only: bool = False) -> str:
     from unsloth import FastLanguageModel
     from unsloth.chat_templates import train_on_responses_only
 
+    # Prepare the split before loading the model so malformed/undersized data
+    # fails quickly without allocating GPU resources.
     print(f"Loading {REMOTE_DATASET_PATH}")
     train_conversations_json, validation_rows = _read_and_format_rows()
 
+    # Load a quantized base model and tokenizer, then attach trainable LoRA
+    # weights rather than updating all base-model parameters.
     model, tokenizer = FastLanguageModel.from_pretrained(
         model_name=MODEL_NAME,
         max_seq_length=MAX_SEQ_LENGTH,
@@ -330,6 +339,8 @@ def finetune(check_mask_only: bool = False) -> str:
         response_part="<|im_start|>assistant\n",
     )
 
+    # This diagnostic mode builds the exact trainer dataset and inspects which
+    # tokens contribute to loss, then exits without performing optimization.
     if check_mask_only:
         _inspect_response_mask(trainer, tokenizer, train_conversations_json)
         probe_prompt = tokenizer.apply_chat_template(
@@ -343,6 +354,8 @@ def finetune(check_mask_only: bool = False) -> str:
         print("Mask inspection complete; training skipped.")
         return "MASK_CHECK_ONLY"
 
+    # ROUGE is computed separately from token-level eval loss, using greedy
+    # completions from the validation rows after each epoch.
     def calculate_rouge(current_model) -> dict[str, float]:
         scorer = rouge_scorer.RougeScorer(
             ["rouge1", "rouge2", "rougeL"], use_stemmer=True
@@ -406,6 +419,7 @@ def finetune(check_mask_only: bool = False) -> str:
             if was_training:
                 current_model.train()
 
+    # Trainer callbacks expose the custom ROUGE scores in the run logs.
     class RougeAtEpochEnd(TrainerCallback):
         def __init__(self, attached_trainer):
             self.trainer = attached_trainer
@@ -426,6 +440,8 @@ def finetune(check_mask_only: bool = False) -> str:
             return control
 
     trainer.add_callback(RougeAtEpochEnd(trainer))
+    # Fit the LoRA, save the selected adapter/tokenizer, and commit the Modal
+    # volume so the evaluator and chat app can load the saved files.
     trainer.train()
 
     adapter_path = run_dir / "adapter"

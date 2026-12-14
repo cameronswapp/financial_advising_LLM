@@ -32,6 +32,8 @@ BATCH_SIZE = 20
 
 def load_documents(docs_dir: Path) -> tuple[list[Document], str]:
     """Read Markdown sources and return documents plus a content fingerprint."""
+    # The digest changes when filenames or contents change, letting the caller
+    # detect when a cached graph no longer represents the current sources.
     doc_paths = sorted(docs_dir.glob("*.md"))
     fingerprint = hashlib.sha256()
     docs = []
@@ -57,6 +59,7 @@ def load_or_build_knowledge_graph(
     generator_llm: Any,
 ) -> KnowledgeGraph:
     """Reuse a graph only when its source-document fingerprint still matches."""
+    # Reuse expensive extracted metadata only if all source documents match.
     if (
         kg_path.exists()
         and fingerprint_path.exists()
@@ -64,6 +67,8 @@ def load_or_build_knowledge_graph(
     ):
         return KnowledgeGraph.load(str(kg_path))
 
+    # Each Markdown file becomes a document node, then Ragas adds extracted
+    # headlines/keyphrases that the query synthesizers can target.
     knowledge_graph = KnowledgeGraph()
     for doc in docs:
         knowledge_graph.nodes.append(
@@ -89,6 +94,7 @@ def load_or_build_knowledge_graph(
 
 
 def count_existing_examples(output_path: Path) -> int:
+    # DictReader skips the CSV header, so this counts data rows only.
     if not output_path.exists():
         return 0
     with output_path.open("r", encoding="utf-8", newline="") as output_file:
@@ -145,6 +151,7 @@ def build_query_distribution(generator_llm: Any) -> list[tuple[Any, float]]:
 
 
 def main() -> None:
+    # Load local API credentials without putting secrets in source control.
     load_dotenv(PROJECT_DIR / ".env")
 
     output_path = PROJECT_DIR / "synthetic_dataset.csv"
@@ -153,6 +160,7 @@ def main() -> None:
         print(f"Dataset already contains {completed_examples} examples: {output_path}")
         return
 
+    # Configure generation and embedding clients used by Ragas.
     llm = ChatGoogleGenerativeAI(model="gemini-3.5-flash-lite")
     generator_llm = LangchainLLMWrapper(llm)
     embeddings = GoogleGenerativeAIEmbeddings(model="gemini-embedding-001")
@@ -172,6 +180,7 @@ def main() -> None:
         knowledge_graph=knowledge_graph,
         persona_list=build_personas(),
     )
+    # Generate only the remaining amount, capped at one manageable batch.
     current_batch_size = min(BATCH_SIZE, TOTAL_EXAMPLES - completed_examples)
     testset = generator.generate(
         testset_size=current_batch_size,

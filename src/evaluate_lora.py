@@ -65,6 +65,8 @@ artifacts_volume = modal.Volume.from_name(
 
 
 def _parse_contexts(raw_contexts: str) -> list[str]:
+    # Support both standard JSON and older Ragas CSV rows containing Python
+    # literal list representations.
     try:
         contexts = json.loads(raw_contexts)
     except json.JSONDecodeError:
@@ -82,6 +84,8 @@ def _parse_contexts(raw_contexts: str) -> list[str]:
 
 
 def _messages_for_row(row: dict[str, str]) -> list[dict[str, str]]:
+    # Use the same system/user structure as training, with all source contexts
+    # combined into one prompt section.
     contexts = _parse_contexts(row["reference_contexts"])
     context_text = "\n\n---\n\n".join(contexts) if contexts else "No Records Found"
     user_content = (
@@ -107,6 +111,8 @@ def _read_test_rows() -> list[dict[str, str]]:
 
 
 def _find_latest_adapter() -> Path:
+    # Directory names include sortable UTC timestamps, so the last match is
+    # the most recently saved run when no explicit path was supplied.
     adapter_configs = sorted(
         Path("/artifacts").glob(
             "qwen3-4b-instruct-2507-*/adapter/adapter_config.json"
@@ -136,6 +142,8 @@ def _calculate_rouge(model, tokenizer, rows, torch):
     model.eval()
 
     try:
+        # Generate in small batches to fit the T4, then compare each completion
+        # against its reference with the same three ROUGE F1 measures.
         for start in range(0, len(rows), GENERATION_BATCH_SIZE):
             batch_rows = rows[start : start + GENERATION_BATCH_SIZE]
             prompts = [
@@ -175,6 +183,8 @@ def _calculate_rouge(model, tokenizer, rows, torch):
                 for name in totals:
                     totals[name] += scores[name].fmeasure
                 example_index = start + offset
+                # Save only the first ten generations for human review; the
+                # full test set still contributes to the metric averages.
                 if example_index < 10:
                     first_examples.append(prediction.strip())
 
@@ -203,6 +213,7 @@ def evaluate(adapter_path: str = "") -> dict:
     from peft import PeftModel
     from unsloth import FastLanguageModel
 
+    # Validate data and adapter before spending time loading either model.
     rows = _read_test_rows()
     selected_adapter = Path(adapter_path) if adapter_path else _find_latest_adapter()
     if not (selected_adapter / "adapter_config.json").is_file():
@@ -213,6 +224,8 @@ def evaluate(adapter_path: str = "") -> dict:
     print(f"Test examples: {len(rows)}")
     print(f"LoRA adapter: {selected_adapter}")
 
+    # Score the unmodified base model first, then free its GPU memory before
+    # loading the adapter-equipped copy for a fair same-data comparison.
     base_model, tokenizer = FastLanguageModel.from_pretrained(
         model_name=MODEL_NAME,
         max_seq_length=MAX_SEQ_LENGTH,
@@ -267,6 +280,8 @@ def evaluate(adapter_path: str = "") -> dict:
 def main(adapter_path: str = DEFAULT_ADAPTER_PATH) -> None:
     from csv import DictWriter
 
+    # Run evaluation on Modal, then save the qualitative sample comparison
+    # locally where it can be reviewed alongside the CSV datasets.
     evaluation = evaluate.remote(adapter_path)
     output_path = PROJECT_ROOT / "test_model_comparison_first10.csv"
     with open(output_path, "w", newline="", encoding="utf-8") as csv_file:

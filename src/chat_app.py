@@ -23,9 +23,12 @@ import modal
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+# Modal builds the local database into the image; runtime code uses this copy.
 DATABASE_PATH = PROJECT_ROOT / "client_profiles.db"
 REMOTE_DATABASE_PATH = "/root/client_profiles.db"
 
+# Keep the inference settings together so the deployed model and prompt limits
+# can be reviewed without searching through the UI callbacks.
 MODEL_NAME = "unsloth/Qwen3-4B-Instruct-2507"
 ADAPTER_PATH = "/artifacts/qwen3-4b-instruct-2507-20261213-043844/adapter"
 MAX_MODEL_LENGTH = 2048
@@ -79,6 +82,7 @@ def lookup_client(name: str) -> tuple[str, str, bool]:
     if not normalized_name:
         return "Please enter a name to begin.", "No Records Found", False
 
+    # Parameter binding keeps the supplied name as data rather than SQL text.
     with sqlite3.connect(REMOTE_DATABASE_PATH) as connection:
         connection.row_factory = sqlite3.Row
         rows = connection.execute(
@@ -132,6 +136,8 @@ class FinancialAdvisingChat:
         from vllm.sampling_params import RequestOutputKind
         from vllm.v1.engine.async_llm import AsyncLLM
 
+        # Fail early with a clear message if the configured Modal volume path
+        # does not contain a saved PEFT adapter.
         adapter_config = Path(ADAPTER_PATH) / "adapter_config.json"
         if not adapter_config.is_file():
             raise FileNotFoundError(
@@ -169,6 +175,8 @@ class FinancialAdvisingChat:
     async def _stream_answer(
         self, message: str, history: list[dict[str, Any]], context: str
     ) -> AsyncIterator[str]:
+        # Rebuild every prompt with the fixed client context and newest query;
+        # only older conversation turns are eligible for trimming.
         context = context or "No Records Found"
         messages = [{"role": "system", "content": SYSTEM_PROMPT}]
         retained_history = list(history)
@@ -188,6 +196,8 @@ class FinancialAdvisingChat:
                 enable_thinking=False,
             )
 
+        # Reserve space for generation so prompt plus completion fits the
+        # model's configured context window.
         prompt_token_limit = MAX_MODEL_LENGTH - MAX_NEW_TOKENS
         while len(format_messages(retained_history, tokenize=True)) > prompt_token_limit:
             if len(retained_history) < 2:
@@ -214,6 +224,8 @@ class FinancialAdvisingChat:
         import gradio as gr
         from fastapi import FastAPI
 
+        # Loading a name starts a fresh session and returns the profile as
+        # Gradio state, keeping database JSON out of the visible chat.
         def start_chat(name: str):
             status, context, no_match = lookup_client(name)
             has_name = bool(name and name.strip())
@@ -223,6 +235,8 @@ class FinancialAdvisingChat:
             ) if no_match else gr.update(value="", visible=False)
             return status, context, warning, gr.update(visible=has_name), []
 
+        # Gradio consumes this async generator to update the last assistant
+        # message as vLLM emits each text delta.
         async def respond(
             message: str, history: list[dict[str, Any]] | None, context: str
         ):
@@ -261,6 +275,7 @@ class FinancialAdvisingChat:
                 }
                 yield updated_history, ""
 
+        # Build the UI inside an ASGI app so Modal can serve Gradio at `/`.
         with gr.Blocks(title="Financial Advising Chat") as demo:
             gr.Markdown("# Financial Advising Chat\nEnter a client name to begin.")
             with gr.Row():

@@ -1,3 +1,5 @@
+"""Create the SQLite client table and insert any missing fictional seed rows."""
+
 import sqlite3
 from pathlib import Path
 
@@ -43,6 +45,8 @@ CLIENTS = [
 
 
 def main() -> None:
+    # IF NOT EXISTS preserves the table, while INSERT OR IGNORE makes reruns
+    # safe for already-seeded client IDs.
     with sqlite3.connect(DATABASE_PATH) as connection:
         connection.execute(
             """

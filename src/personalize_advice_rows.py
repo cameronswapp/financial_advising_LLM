@@ -17,6 +17,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
 def _parse_contexts(raw: str) -> list[str]:
+    # Ragas CSVs may serialize lists as either JSON or Python-style literals.
     try:
         contexts = json.loads(raw)
     except json.JSONDecodeError:
@@ -47,6 +48,8 @@ def _ratio_status(value: float, threshold: float) -> str:
 
 
 def _personalization(topic: str, profile: dict) -> str:
+    # Keep each topic's follow-up grounded in fields present in the profile;
+    # ask for missing inputs instead of filling them with invented values.
     salary = profile["salary"]
     debt = profile["total_debt"]
     emergency_fund = profile["emergency_fund"]
@@ -190,6 +193,8 @@ TOPICS = {
 
 
 def personalize_dataset(source_name: str, output_name: str, *, test_set: bool) -> tuple[int, int]:
+    # Load the whole CSV so rows can be updated while preserving its columns
+    # and leaving the original source file untouched.
     source_path = PROJECT_ROOT / source_name
     output_path = PROJECT_ROOT / output_name
     with source_path.open(newline="", encoding="utf-8-sig") as csv_file:
@@ -197,6 +202,8 @@ def personalize_dataset(source_name: str, output_name: str, *, test_set: bool) -
         fieldnames = reader.fieldnames
         rows = list(reader)
 
+    # Gather profiles already present in contexts, then select only the split
+    # appropriate for this output (training IDs or held-out test IDs).
     profiles: dict[int, dict] = {}
     for row in rows:
         for context in _parse_contexts(row["reference_contexts"]):
@@ -218,6 +225,8 @@ def personalize_dataset(source_name: str, output_name: str, *, test_set: bool) -
     personalized = 0
     skipped_no_record = 0
     profile_index = 0
+    # Advice-only rows get a rotating eligible profile; missing-record rows
+    # deliberately remain unchanged because they have no client to personalize.
     for row in rows:
         contexts = _parse_contexts(row["reference_contexts"])
         if any(context.strip() == "No Records Found" for context in contexts):
@@ -246,6 +255,7 @@ def personalize_dataset(source_name: str, output_name: str, *, test_set: bool) -
         )
         personalized += 1
 
+    # Quote every field so embedded JSON/newlines stay valid CSV content.
     with output_path.open("w", newline="", encoding="utf-8") as csv_file:
         writer = csv.DictWriter(
             csv_file, fieldnames=fieldnames, quoting=csv.QUOTE_ALL
@@ -256,6 +266,7 @@ def personalize_dataset(source_name: str, output_name: str, *, test_set: bool) -
 
 
 def main() -> None:
+    # Create parallel personalized copies for training and test data.
     for source, output, is_test in (
         ("synthetic_dataset.csv", "synthetic_dataset_personalized.csv", False),
         ("synthetic_test_data.csv", "synthetic_test_data_personalized.csv", True),

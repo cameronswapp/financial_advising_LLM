@@ -1,3 +1,5 @@
+"""Generate a synthetic test CSV from reserved profiles and advice documents."""
+
 import csv
 import json
 import re
@@ -33,6 +35,7 @@ BATCH_SIZE = 20
 
 def load_test_documents() -> list[Document]:
     """Load the reserved database records and general financial guidance."""
+    # IDs 21-30 are reserved for testing, separate from training-profile IDs.
     with sqlite3.connect(DATABASE_PATH) as connection:
         connection.row_factory = sqlite3.Row
         rows = connection.execute(
@@ -52,6 +55,8 @@ def load_test_documents() -> list[Document]:
             "Run 'uv run src/create_client_database.py' first if the test rows are missing."
         )
 
+    # Convert each SQLite row to readable JSON so Ragas receives profile facts
+    # as document text while retaining source metadata for traceability.
     documents = [
         Document(
             page_content=(
@@ -85,6 +90,8 @@ def load_test_documents() -> list[Document]:
 
 
 def main() -> None:
+    # Resume from the existing CSV count so separate runs can fill the target
+    # without overwriting completed examples.
     load_dotenv(PROJECT_DIR / ".env")
 
     if OUTPUT_PATH.exists():
@@ -99,11 +106,14 @@ def main() -> None:
         )
         return
 
+    # Ragas uses Gemini for question/answer generation and embeddings for
+    # selecting relevant passages from the knowledge graph.
     llm = ChatGoogleGenerativeAI(model="gemini-3.5-flash-lite")
     generator_llm = LangchainLLMWrapper(llm)
     embeddings = GoogleGenerativeAIEmbeddings(model="gemini-embedding-001")
     generator_embeddings = LangchainEmbeddingsWrapper(embeddings)
 
+    # Build a fresh graph from the selected test records plus general advice.
     knowledge_graph = KnowledgeGraph()
     for document in load_test_documents():
         knowledge_graph.nodes.append(
@@ -124,6 +134,7 @@ def main() -> None:
         ],
     )
 
+    # Personas guide variation in the synthetic questions, not database IDs.
     personas = [
         Persona(
             name="Working Professional",
@@ -154,6 +165,8 @@ def main() -> None:
         ),
     ]
 
+    # Split generation evenly between questions based on extracted headlines
+    # and questions based on keyphrases.
     query_distribution = [
         (
             SingleHopSpecificQuerySynthesizer(
@@ -176,6 +189,7 @@ def main() -> None:
         persona_list=personas,
     )
 
+    # Append modest batches to reduce the impact of API limits or interruptions.
     while completed_samples < TEST_SET_SIZE:
         batch_size = min(BATCH_SIZE, TEST_SET_SIZE - completed_samples)
         testset = generator.generate(
