@@ -14,6 +14,11 @@ The same deployment's FastAPI endpoint is:
 
 <https://cameronswapp--financial-advising-chat-financialadvisingchat-web.us-east.modal.run/api/chat>
 
+If the model has not been used recently, loading the web page and completing
+the first chat or API request may take a couple of minutes while Modal starts
+the container and loads the model. Later requests should be faster while the
+model remains warm.
+
 ## Start the chat demo
 
 From the project root, run:
@@ -39,6 +44,37 @@ To use a different adapter, update `ADAPTER_PATH` near the top of
 The database and profiles are fictional project data. The database file is
 copied into the Modal image when it is built, so rerun the command after
 changing the local database.
+
+## Database information and model focus
+
+Each fictional client profile stores these fields:
+
+| Field | What it represents |
+| --- | --- |
+| `client_id` | Unique profile ID |
+| `name` | Client name used for lookup |
+| `age` | Age in years |
+| `job` | Occupation or retired status |
+| `salary` | Annual salary |
+| `emergency_fund` | Emergency savings balance |
+| `retirement_401k` | 401(k) balance |
+| `investment` | Other investments balance |
+| `total_debt` | Total debt balance |
+| `years_until_retirement` | Estimated years until retirement; zero for retired profiles |
+
+The model is designed to apply the project's simple debt and emergency-fund
+guidelines to the supplied profile. For debt, it compares total debt with
+one-third of annual salary; when debt exceeds that screen, the project guidance
+is to make a payoff plan, generally prioritizing higher-interest debt. This is
+a project-specific debt-to-salary screen, not a full debt-to-income calculation:
+the database does not store monthly income, debt payments, or interest rates.
+
+For emergency savings, the project guidance uses a target of at least six
+months of expenses. The database contains the emergency-fund balance but not
+monthly expenses, so the model should ask for monthly expenses before judging
+whether the fund is adequate or advise what the maximum monthly budget that
+the fund can support is. These are simplified project guidelines, not a
+substitute for individualized financial advice.
 
 ## JSON API
 

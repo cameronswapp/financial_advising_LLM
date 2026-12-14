@@ -57,6 +57,22 @@ The system instruction tells the model to use supplied context, avoid
 inventing client-specific facts, distinguish general advice from profile
 facts, answer in English, and avoid tool-call markers or other control tokens.
 
+The intended advice focus includes two simple profile-based checks:
+
+* Debt: compare total debt with one-third of annual salary. Under this
+  project's guidance, exceeding that threshold is a prompt to make a payoff
+  plan, usually prioritizing higher-interest debts. This is a debt-to-salary
+  screen, not a conventional monthly debt-to-income calculation; the database
+  does not contain monthly income, payments, or rates.
+* Emergency fund: compare the emergency-fund balance with six months of
+  expenses. The database does not contain monthly expenses, so the model should
+  ask for that amount before deciding whether the reserve is adequate.
+
+The database also includes each fictional client's name, age, job, annual
+salary, 401(k) balance, other investment balance, total debt, and estimated
+years until retirement. These fields support contextual responses, but missing
+details should be requested rather than inferred.
+
 
 TRAINING DATA AND PROCESS
 ------------------------
@@ -264,6 +280,11 @@ Modal prints the temporary URL for a serve session. Stop it with Ctrl-C.
 The permanent deployment can scale down while idle and incur GPU usage when a
 container is running; consult the Modal dashboard for current deployment and
 usage status.
+
+After the model has been idle and its container has scaled down, opening the
+web page and completing the first chat or API request may take a couple of
+minutes while Modal starts a container and loads the model. Requests should be
+faster while the model remains warm.
 
 
 PROJECT COMMANDS
